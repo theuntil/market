@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+**/*.log
+.git
+.github
+.env
+.env.*
+!.env.example
+docs/*.pdf
+test-results

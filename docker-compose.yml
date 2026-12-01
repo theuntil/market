@@ -1,0 +1,169 @@
+# MarketCore — Dokploy (Docker Compose) kurulumu
+#
+# Dokploy'da: Proje → Create Service → Compose → bu depo → Compose Path: ./docker-compose.yml
+# Environment sekmesine yalnızca şu üç değeri girin (.env.example'a bakın):
+#   POSTGRES_PASSWORD, REDIS_PASSWORD, MASTER_KEY
+# Domains sekmesinde:
+#   panel.alanadiniz.com → servis: admin,   port: 3000
+#   api.alanadiniz.com   → servis: gateway, port: 3001
+# Diğer tüm ayarlar (sağlayıcı anahtarları, R2, comms hub, IP Management API) panelden yapılır.
+# İsteğe bağlı: MARKETCORE_SUBNET (iç ağ adresi, varsayılan 10.213.7.0/24; yalnızca çakışma olursa değiştirin).
+#
+# Şifrelerde her karakter kullanılabilir (ör. openssl rand -base64 32).
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: marketcore:latest
+  restart: unless-stopped
+  environment: &app-env
+    # Şifreler adrese gömülmez, ayrı verilir: şifrede / ? # @ : gibi her karakter güvenle kullanılabilir
+    DATABASE_URL: postgres://marketcore@postgres:5432/marketcore
+    DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+    REDIS_URL: redis://redis:6379/0
+    REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD gerekli}
+    MASTER_KEY: ${MASTER_KEY:?MASTER_KEY gerekli (en az 32 karakter)}
+    TZ: Europe/Istanbul
+  volumes:
+    - marketcore-data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  # Yönetim paneli + panel API'si (panel.alanadiniz.com)
+  admin:
+    <<: *app
+    command: ["node", "dist/admin.js"]
+    environment:
+      <<: *app-env
+      PORT: "3000"
+      DB_POOL: "10"
+    expose:
+      - "3000"
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  # Dış API: REST, WebSocket, TradingView UDF, bot gönderimleri (api.alanadiniz.com)
+  gateway:
+    <<: *app
+    command: ["node", "dist/gateway.js"]
+    environment:
+      <<: *app-env
+      PORT: "3001"
+      DB_POOL: "8"
+      # CPU başına bir süreç; KVM 8 için 4 iyi bir başlangıçtır (worker ve veritabanına pay kalır)
+      GATEWAY_WORKERS: ${GATEWAY_WORKERS:-4}
+    expose:
+      - "3001"
+    networks:
+      - default
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    sysctls:
+      net.core.somaxconn: 4096
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 3g
+
+  # Veri motoru: sağlayıcılar, yedeğe geçiş, mumlar, geçmiş doldurma, haberler, uyarılar, yedekler
+  worker:
+    <<: *app
+    command: ["node", "dist/worker.js"]
+    environment:
+      <<: *app-env
+      DB_POOL: "20"
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 4g
+
+  postgres:
+    image: timescale/timescaledb:latest-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: marketcore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+      POSTGRES_DB: marketcore
+      TIMESCALEDB_TELEMETRY: "off"
+      # İlk açılışta timescaledb-tune bu değerlere göre ayar yapar (sunucudaki diğer projelere pay bırakır)
+      TS_TUNE_MEMORY: ${PG_MEMORY:-8GB}
+      TS_TUNE_NUM_CPUS: ${PG_CPUS:-4}
+      TS_TUNE_MAX_CONNS: "300"
+      TZ: Europe/Istanbul
+    shm_size: 1g
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marketcore -d marketcore"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # noeviction: iş kuyrukları (BullMQ) için zorunlu. appendonly: yeniden başlatmada kuyruk kaybolmaz.
+    command: ["sh", "-c", "exec redis-server --appendonly yes --appendfsync everysec --maxmemory-policy noeviction --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD gerekli}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  marketcore-data:
+  postgres-data:
+  redis-data:
+
+# İç ağ: alt ağ açıkça verilir. Böylece sunucudaki Docker'ın otomatik adres havuzu dolmuş olsa bile
+# ("all predefined address pools have been fully subnetted") ağ oluşturulabilir.
+# Başka bir ağla çakışırsa ("Pool overlaps…") Environment sekmesinde MARKETCORE_SUBNET ile değiştirin.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${MARKETCORE_SUBNET:-10.213.7.0/24}

@@ -1,0 +1,188 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tasarım belirteçleri: iOS sistem yüzeyleri + tek vurgu rengi.
+ * Açık: gri gruplu zemin, beyaz yüzey. Koyu: saf siyah zemin, #1C1C1E yüzey.
+ */
+:root {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --surface-3: #e5e5ea;
+  --elevated: #ffffff;
+  --ink: #000000;
+  --ink-2: rgba(60, 60, 67, 0.74);
+  --ink-3: rgba(60, 60, 67, 0.46);
+  --line: rgba(60, 60, 67, 0.13);
+  --line-strong: rgba(60, 60, 67, 0.22);
+  --accent: #4e54ff;
+  --accent-text: #3d43f0;
+  --accent-soft: rgba(78, 84, 255, 0.11);
+  --on-accent: #ffffff;
+  --up: #08883d;
+  --up-soft: rgba(8, 136, 61, 0.12);
+  --down: #d7261b;
+  --down-soft: rgba(215, 38, 27, 0.1);
+  --warn: #b36b00;
+  --warn-soft: rgba(224, 138, 0, 0.14);
+  --switch-on: #34c759;
+  --overlay: rgba(0, 0, 0, 0.32);
+  --glass: rgba(249, 249, 251, 0.78);
+  --shadow-pop: 0 10px 40px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --shadow-sheet: 0 -10px 60px rgba(0, 0, 0, 0.12);
+  /* grafik dizileri (doğrulanmış kategorik palet, açık mod) */
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  --grid: rgba(60, 60, 67, 0.1);
+  /* alan ve bölümlü seçici zeminleri: bulundukları katmana göre değişir */
+  --field: var(--surface);
+  --track: rgba(118, 118, 128, 0.12);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --elevated: #2c2c2e;
+  --track: rgba(118, 118, 128, 0.24);
+  --ink: #ffffff;
+  --ink-2: rgba(235, 235, 245, 0.68);
+  --ink-3: rgba(235, 235, 245, 0.38);
+  --line: rgba(84, 84, 88, 0.5);
+  --line-strong: rgba(84, 84, 88, 0.8);
+  --accent: #5d63ff;
+  --accent-text: #9da1ff;
+  --accent-soft: rgba(125, 130, 255, 0.18);
+  --on-accent: #ffffff;
+  --up: #30d158;
+  --up-soft: rgba(48, 209, 88, 0.16);
+  --down: #ff5147;
+  --down-soft: rgba(255, 69, 58, 0.16);
+  --warn: #ffb02e;
+  --warn-soft: rgba(255, 159, 10, 0.18);
+  --switch-on: #30d158;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --glass: rgba(22, 22, 24, 0.78);
+  --shadow-pop: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-sheet: 0 -10px 60px rgba(0, 0, 0, 0.6);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --grid: rgba(235, 235, 245, 0.08);
+}
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-elevated: var(--elevated);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-up: var(--up);
+  --color-up-soft: var(--up-soft);
+  --color-down: var(--down);
+  --color-down-soft: var(--down-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --radius-sheet: 28px;
+  --radius-card: 20px;
+  --radius-group: 16px;
+  --radius-field: 12px;
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html, body, #root { min-height: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  font-feature-settings: "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.tabular { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.text-balance { text-wrap: balance; }
+
+@layer base {
+  /* Klavye odağı: görünür halka. Metin alanları kendi vurgulu kenarlığını kullandığı için halka çizilmez. */
+  :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible, [role="combobox"]:focus-visible { outline: none; }
+}
+::selection { background: var(--accent-soft); }
+
+/* İnce, sakin kaydırma çubukları */
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+
+/* Fiyat değişim yanıp sönmesi: panelin tek "canlı" vurgusu */
+@keyframes flash-up { 0% { background: var(--up-soft); color: var(--up); } 100% { background: transparent; } }
+@keyframes flash-down { 0% { background: var(--down-soft); color: var(--down); } 100% { background: transparent; } }
+.flash-up { animation: flash-up 900ms ease-out; }
+.flash-down { animation: flash-down 900ms ease-out; }
+
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.pulse-dot { animation: pulse-dot 1.8s ease-in-out infinite; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.8s linear infinite; }
+
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0px, var(--surface-3) 120px, var(--surface-2) 240px);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+
+/* Mobil alt çubuk için güvenli alan */
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+.pt-safe { padding-top: max(env(safe-area-inset-top), 0px); }
+
+/* Sonner bildirimleri: iOS hap görünümü */
+[data-sonner-toaster] [data-sonner-toast] {
+  font-family: var(--font-sans) !important;
+  border-radius: 18px !important;
+  background: var(--elevated) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--shadow-pop) !important;
+  font-size: 14px !important;
+  padding: 12px 16px !important;
+}
+[data-sonner-toast] [data-description] { color: var(--ink-2) !important; }
+
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; }
+
+/*
+ * Katman kuralı: sayfa zemininde alanlar beyaz (koyuda #1C1C1E); kart, grup ve pencere içinde gri;
+ * gri kutuların içinde yeniden beyaz. Böylece her alan her yerde görünür kalır.
+ */
+.bg-surface, .bg-elevated { --field: var(--surface-2); }
+.bg-surface-2 { --field: var(--surface); }
+[role="dialog"] [data-group] { background: var(--surface-2); --field: var(--surface); }
+
+/* Kodda bitişik harf (=> → ⇒) gösterme */
+.font-mono, code, pre, kbd { font-variant-ligatures: none; }
